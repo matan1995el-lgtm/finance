@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>יעדים וחיסכון - מעקב פיננסי</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/goals.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-wallet"></i>
+                    <h1>מעקב פיננסי</h1>
+                </div>
+                <nav class="nav-menu">
+                    <a href="index.html"><i class="fas fa-home"></i> דשבורד</a>
+                    <a href="insights.html"><i class="fas fa-lightbulb"></i> תובנות</a>
+                    <a href="goals.html" class="active"><i class="fas fa-bullseye"></i> יעדים</a>
+                    <a href="assistant.html"><i class="fas fa-robot"></i> עוזר AI</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Exit Debt Plan -->
+            <div class="card plan-card">
+                <div class="plan-header">
+                    <h2><i class="fas fa-rocket"></i> תוכנית יציאה מהמינוס</h2>
+                    <button class="btn btn-primary" id="createPlanBtn">
+                        <i class="fas fa-plus"></i> צור תוכנית
+                    </button>
+                </div>
+                <div id="planContent">
+                    <div class="empty-plan">
+                        <i class="fas fa-clipboard-list"></i>
+                        <p>טרם הגדרת תוכנית יציאה מהמינוס</p>
+                        <p class="small">לחץ על "צור תוכנית" כדי להתחיל</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Budget Overview -->
+            <div class="card budget-overview-card">
+                <div class="budget-header">
+                    <h2><i class="fas fa-calculator"></i> תקציב חודשי</h2>
+                    <button class="btn btn-primary" id="addBudgetBtn">
+                        <i class="fas fa-plus"></i> הגדר תקציב
+                    </button>
+                </div>
+                <div class="budgets-grid" id="budgetsGrid">
+                    <div class="loading">טוען תקציבים...</div>
+                </div>
+            </div>
+
+            <!-- Savings Goals -->
+            <div class="card goals-card">
+                <div class="goals-header">
+                    <h2><i class="fas fa-flag-checkered"></i> יעדי חיסכון</h2>
+                    <button class="btn btn-primary" id="addGoalBtn">
+                        <i class="fas fa-plus"></i> הוסף יעד
+                    </button>
+                </div>
+                <div class="goals-list" id="goalsList">
+                    <div class="empty-state">
+                        <i class="fas fa-bullseye"></i>
+                        <p>טרם הגדרת יעדי חיסכון</p>
+                        <button class="btn btn-primary" onclick="document.getElementById('addGoalBtn').click()">
+                            הוסף יעד ראשון
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Budget Tracker -->
+            <div class="card daily-tracker-card">
+                <h2><i class="fas fa-calendar-check"></i> תקציב יומי זמין</h2>
+                <div class="daily-info">
+                    <div class="daily-amount" id="dailyBudget">
+                        <span class="amount">₪0</span>
+                        <span class="label">זמין להוצאה היום</span>
+                    </div>
+                    <div class="daily-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="dailyProgress"></div>
+                        </div>
+                        <p class="progress-text" id="dailyProgressText">טוען...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Plan Modal -->
+    <div class="modal" id="planModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>צור תוכנית יציאה מהמינוס</h2>
+                <button class="close-btn" id="closePlanModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="planForm">
+                <div class="form-group">
+                    <label for="currentDebt">מה גובה המינוס הנוכחי? (₪)</label>
+                    <input type="number" id="currentDebt" step="0.01" required>
+                    <small>הזן סכום חיובי - לדוגמה: 5000</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="monthlyIncome">מה ההכנסה החודשית שלך? (₪)</label>
+                    <input type="number" id="monthlyIncome" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="monthlySavingsGoal">כמה תוכל לחסוך בחודש? (₪)</label>
+                    <input type="number" id="monthlySavingsGoal" step="0.01" required>
+                    <small>סכום ריאלי שאתה יכול להקצות לסגירת המינוס</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check"></i> צור תוכנית
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="cancelPlanBtn">
+                        ביטול
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Goal Modal -->
+    <div class="modal" id="goalModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="goalModalTitle">הוסף יעד חיסכון</h2>
+                <button class="close-btn" id="closeGoalModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="goalForm">
+                <input type="hidden" id="goalId">
+                
+                <div class="form-group">
+                    <label for="goalTitle">שם היעד</label>
+                    <input type="text" id="goalTitle" placeholder="לדוגמה: טיול לחו״ל" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="targetAmount">סכום יעד (₪)</label>
+                    <input type="number" id="targetAmount" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="currentAmount">סכום נוכחי (₪)</label>
+                    <input type="number" id="currentAmount" step="0.01" value="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="deadline">תאריך יעד</label>
+                    <input type="date" id="deadline" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> שמור
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="cancelGoalBtn">
+                        ביטול
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Budget Modal -->
+    <div class="modal" id="budgetModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>הגדר תקציב לקטגוריה</h2>
+                <button class="close-btn" id="closeBudgetModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="budgetForm">
+                <div class="form-group">
+                    <label for="budgetCategory">קטגוריה</label>
+                    <select id="budgetCategory" required>
+                        <option value="">בחר קטגוריה</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="monthlyLimit">תקציב חודשי (₪)</label>
+                    <input type="number" id="monthlyLimit" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="alertThreshold">התראה באחוז (%)</label>
+                    <input type="number" id="alertThreshold" min="1" max="100" value="80">
+                    <small>קבל התראה כשמגיעים לאחוז זה מהתקציב</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> שמור
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="cancelBudgetBtn">
+                        ביטול
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/goals.js"></script>
+</body>
+</html>

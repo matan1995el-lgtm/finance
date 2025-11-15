@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תובנות והמלצות - מעקב פיננסי</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/insights.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-wallet"></i>
+                    <h1>מעקב פיננסי</h1>
+                </div>
+                <nav class="nav-menu">
+                    <a href="index.html"><i class="fas fa-home"></i> דשבורד</a>
+                    <a href="insights.html" class="active"><i class="fas fa-lightbulb"></i> תובנות</a>
+                    <a href="goals.html"><i class="fas fa-bullseye"></i> יעדים</a>
+                    <a href="assistant.html"><i class="fas fa-robot"></i> עוזר AI</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Financial Score Card -->
+            <div class="card score-card">
+                <div class="score-header">
+                    <h2><i class="fas fa-star"></i> הציון הפיננסי שלך</h2>
+                    <div class="score-circle" id="scoreCircle">
+                        <div class="score-value" id="scoreValue">--</div>
+                        <div class="score-label">מתוך 100</div>
+                    </div>
+                </div>
+                <div class="score-description" id="scoreDescription">
+                    מחשב את הציון שלך...
+                </div>
+            </div>
+
+            <!-- Quick Insights -->
+            <div class="insights-grid">
+                <div class="card insight-card" id="savingsInsight">
+                    <div class="insight-icon savings">
+                        <i class="fas fa-piggy-bank"></i>
+                    </div>
+                    <h3>שיעור החיסכון</h3>
+                    <p class="insight-value" id="savingsRate">--%</p>
+                    <p class="insight-description">מההכנסה שלך</p>
+                </div>
+
+                <div class="card insight-card" id="topCategoryInsight">
+                    <div class="insight-icon expense">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <h3>קטגוריה מובילה</h3>
+                    <p class="insight-value" id="topCategory">--</p>
+                    <p class="insight-description">ההוצאה הגבוהה ביותר</p>
+                </div>
+
+                <div class="card insight-card" id="avgDailyInsight">
+                    <div class="insight-icon daily">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                    <h3>הוצאה יומית ממוצעת</h3>
+                    <p class="insight-value" id="avgDaily">₪--</p>
+                    <p class="insight-description">בחודש האחרון</p>
+                </div>
+
+                <div class="card insight-card" id="trendInsight">
+                    <div class="insight-icon trend">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3>מגמה חודשית</h3>
+                    <p class="insight-value" id="trendValue">--</p>
+                    <p class="insight-description">ביחס לחודש שעבר</p>
+                </div>
+            </div>
+
+            <!-- AI Recommendations -->
+            <div class="card recommendations-card">
+                <h2><i class="fas fa-magic"></i> המלצות חכמות בשבילך</h2>
+                <div class="recommendations-list" id="recommendationsList">
+                    <div class="loading">טוען המלצות...</div>
+                </div>
+            </div>
+
+            <!-- Spending Analysis -->
+            <div class="card analysis-card">
+                <h2><i class="fas fa-microscope"></i> ניתוח הוצאות מעמיק</h2>
+                <div class="analysis-tabs">
+                    <button class="tab-btn active" data-tab="comparison">השוואה לממוצעים</button>
+                    <button class="tab-btn" data-tab="patterns">דפוסי הוצאה</button>
+                    <button class="tab-btn" data-tab="warnings">התראות</button>
+                </div>
+                
+                <div class="tab-content active" id="comparison">
+                    <div class="comparison-chart" style="height: 400px;">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="patterns">
+                    <div class="patterns-list" id="patternsList">
+                        <!-- Patterns will be loaded here -->
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="warnings">
+                    <div class="warnings-list" id="warningsList">
+                        <!-- Warnings will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Breakdown -->
+            <div class="card breakdown-card">
+                <h2><i class="fas fa-table"></i> פירוט הוצאות לפי קטגוריה</h2>
+                <div class="breakdown-table" id="breakdownTable">
+                    <!-- Table will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/insights.js"></script>
+</body>
+</html>

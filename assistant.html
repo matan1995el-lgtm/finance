@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>עוזר פיננסי - מעקב פיננסי</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/assistant.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-wallet"></i>
+                    <h1>מעקב פיננסי</h1>
+                </div>
+                <nav class="nav-menu">
+                    <a href="index.html"><i class="fas fa-home"></i> דשבורד</a>
+                    <a href="insights.html"><i class="fas fa-lightbulb"></i> תובנות</a>
+                    <a href="goals.html"><i class="fas fa-bullseye"></i> יעדים</a>
+                    <a href="assistant.html" class="active"><i class="fas fa-robot"></i> עוזר AI</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <div class="assistant-container">
+                <!-- Chat Interface -->
+                <div class="card chat-card">
+                    <div class="chat-header">
+                        <div class="assistant-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div>
+                            <h2>העוזר הפיננסי שלך</h2>
+                            <p class="status">מוכן לעזור לך!</p>
+                        </div>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message bot-message">
+                            <div class="message-avatar">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="message-content">
+                                <p>שלום! 👋 אני העוזר הפיננסי שלך.</p>
+                                <p>אני כאן כדי לעזור לך לנהל את הכספים שלך טוב יותר!</p>
+                                <p><strong>במה אוכל לעזור לך היום?</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="quick-actions" id="quickActions">
+                        <button class="quick-btn" data-action="analyze">
+                            <i class="fas fa-chart-bar"></i>
+                            נתח את ההוצאות שלי
+                        </button>
+                        <button class="quick-btn" data-action="save">
+                            <i class="fas fa-piggy-bank"></i>
+                            איך אוכל לחסוך יותר?
+                        </button>
+                        <button class="quick-btn" data-action="budget">
+                            <i class="fas fa-calculator"></i>
+                            עזור לי לבנות תקציב
+                        </button>
+                        <button class="quick-btn" data-action="debt">
+                            <i class="fas fa-hand-holding-usd"></i>
+                            איך אצא מהמינוס?
+                        </button>
+                    </div>
+
+                    <div class="chat-input-container">
+                        <input 
+                            type="text" 
+                            id="chatInput" 
+                            placeholder="שאל אותי משהו..."
+                            autocomplete="off"
+                        >
+                        <button class="send-btn" id="sendBtn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CSV Import Panel -->
+                <div class="card import-card">
+                    <h2><i class="fas fa-file-upload"></i> ייבוא מהבנק</h2>
+                    <p class="import-description">
+                        העלה קובץ CSV מהבנק שלך והאפליקציה תיבא את כל העסקאות אוטומטית
+                    </p>
+
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>גרור קובץ לכאן או לחץ לבחירה</p>
+                        <small>תומך בקבצי CSV מכל הבנקים</small>
+                        <input type="file" id="csvFileInput" accept=".csv" hidden>
+                    </div>
+
+                    <div class="import-instructions">
+                        <h3><i class="fas fa-info-circle"></i> איך לייצא מהבנק?</h3>
+                        <div class="accordion">
+                            <button class="accordion-btn">
+                                <span><i class="fas fa-university"></i> בנק לאומי</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <ol>
+                                    <li>היכנס לאתר הבנק</li>
+                                    <li>עבור ל"תנועות בחשבון"</li>
+                                    <li>בחר טווח תאריכים</li>
+                                    <li>לחץ על "ייצא ל-Excel/CSV"</li>
+                                    <li>העלה את הקובץ כאן</li>
+                                </ol>
+                            </div>
+
+                            <button class="accordion-btn">
+                                <span><i class="fas fa-university"></i> בנק הפועלים</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <ol>
+                                    <li>היכנס לאפליקציה/אתר</li>
+                                    <li>בחר "חשבונות"</li>
+                                    <li>לחץ על "תנועות"</li>
+                                    <li>בחר "ייצוא" בפינה העליונה</li>
+                                    <li>העלה את הקובץ כאן</li>
+                                </ol>
+                            </div>
+
+                            <button class="accordion-btn">
+                                <span><i class="fas fa-university"></i> בנק דיסקונט</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <ol>
+                                    <li>היכנס לבנקינג האינטרנטי</li>
+                                    <li>עבור ל"דוחות וייצוא מידע"</li>
+                                    <li>בחר "תנועות בחשבון"</li>
+                                    <li>בחר פורמט CSV</li>
+                                    <li>העלה את הקובץ כאן</li>
+                                </ol>
+                            </div>
+
+                            <button class="accordion-btn">
+                                <span><i class="fas fa-university"></i> בנק מזרחי</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </button>
+                            <div class="accordion-content">
+                                <ol>
+                                    <li>היכנס לאזור האישי</li>
+                                    <li>לחץ על "תנועות"</li>
+                                    <li>בחר תאריכים רלוונטיים</li>
+                                    <li>לחץ "הורד לאקסל"</li>
+                                    <li>העלה את הקובץ כאן</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="import-progress" id="importProgress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="importProgressBar"></div>
+                        </div>
+                        <p id="importStatus">מייבא נתונים...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/assistant.js"></script>
+</body>
+</html>
