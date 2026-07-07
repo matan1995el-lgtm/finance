@@ -11,18 +11,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadData() {
     try {
-        const [transactionsRes, categoriesRes] = await Promise.all([
-            fetch('tables/transactions?limit=1000'),
-            fetch('tables/categories?limit=100')
+        const [transactionsData, categoriesData] = await Promise.all([
+            apiFetch('tables/transactions?limit=1000'),
+            apiFetch('tables/categories?limit=100')
         ]);
-        
-        const transactionsData = await transactionsRes.json();
-        const categoriesData = await categoriesRes.json();
-        
+
         transactions = transactionsData.data || [];
         categories = categoriesData.data || [];
     } catch (error) {
         console.error('Error loading data:', error);
+        showErrorBanner('שגיאה בטעינת הנתונים. בדוק את החיבור ונסה לרענן את הדף.');
     }
 }
 
@@ -317,13 +315,16 @@ function addUserMessage(message) {
             <i class="fas fa-user"></i>
         </div>
         <div class="message-content">
-            <p>${message}</p>
+            <p>${escapeHtml(message)}</p>
         </div>
     `;
     chatMessages.appendChild(messageEl);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
+// NOTE: bot messages are allowed to contain trusted inline HTML (e.g. <br>) because
+// they originate from this app's own hardcoded strings, never from user/CSV input.
+// User-supplied content must NEVER be passed into addBotMessage() unescaped.
 function addBotMessage(message) {
     const chatMessages = document.getElementById('chatMessages');
     const messageEl = document.createElement('div');
@@ -425,10 +426,15 @@ async function parseAndImportCsv(content) {
     progressBar.style.width = '10%';
     
     try {
-        // Parse CSV
-        const lines = content.split('\n').filter(line => line.trim());
-        const headers = lines[0].split(',').map(h => h.trim());
-        
+        // Parse CSV using PapaParse (handles quoted fields, escaped commas, etc.
+        // correctly - a hand-rolled split(',') breaks on any quoted field).
+        const parsed = Papa.parse(content, { skipEmptyLines: true });
+        const lines = parsed.data;
+        if (!lines.length) {
+            throw new Error('הקובץ ריק');
+        }
+        const headers = lines[0].map(h => String(h).trim());
+
         // Try to identify columns
         const dateIndex = headers.findIndex(h => h.includes('תאריך') || h.toLowerCase().includes('date'));
         const descIndex = headers.findIndex(h => h.includes('תיאור') || h.includes('פירוט') || h.toLowerCase().includes('description'));
@@ -443,43 +449,51 @@ async function parseAndImportCsv(content) {
         progressBar.style.width = '30%';
         
         let imported = 0;
+        let skipped = 0;
         const transactionsToImport = [];
         
         for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(',').map(c => c.trim());
+            const cols = lines[i].map(c => String(c).trim());
             
-            if (cols.length < 2) continue;
+            if (cols.length < 2) { skipped++; continue; }
             
-            const dateStr = cols[dateIndex];
-            const amountStr = cols[amountIndex].replace(/[^\d.-]/g, '');
-            const amount = Math.abs(parseFloat(amountStr));
+            const dateStr = cols[dateIndex] || '';
+            const rawAmountStr = cols[amountIndex] || '';
+            const amountStr = rawAmountStr.replace(/[^\d.-]/g, '');
+            const amount = Math.abs(toNumber(amountStr, NaN));
             
-            if (isNaN(amount) || amount === 0) continue;
+            if (!Number.isFinite(amount) || amount === 0) { skipped++; continue; }
             
             // Determine type
             let type = 'expense';
-            if (typeIndex !== -1) {
+            if (typeIndex !== -1 && cols[typeIndex]) {
                 const typeStr = cols[typeIndex].toLowerCase();
                 if (typeStr.includes('זכות') || typeStr.includes('credit') || typeStr.includes('+')) {
                     type = 'income';
                 }
-            } else if (amountStr.includes('+') || parseFloat(amountStr) > 0) {
+            } else if (rawAmountStr.includes('+') || toNumber(rawAmountStr, 0) > 0) {
                 type = 'income';
             }
             
-            // Parse date
-            let date = new Date();
-            try {
-                const dateParts = dateStr.split(/[\/\-\.]/);
-                if (dateParts.length === 3) {
-                    date = new Date(dateParts[2], dateParts[1] - 1, dateParts[0]);
-                }
-            } catch (e) {
-                console.error('Date parse error:', e);
+            // Parse date (assumes DD/MM/YYYY - the common Israeli bank export format).
+            // If parsing fails or yields an invalid date, skip the row with a warning
+            // instead of silently importing a wrong/garbage date.
+            let date = null;
+            const dateParts = dateStr.split(/[\/\-\.]/);
+            if (dateParts.length === 3) {
+                const candidate = new Date(dateParts[2], dateParts[1] - 1, dateParts[0]);
+                if (!isNaN(candidate.getTime())) date = candidate;
+            }
+            if (!date) {
+                console.warn(`Row ${i + 1}: could not parse date "${dateStr}", skipping row`);
+                skipped++;
+                continue;
             }
             
-            // Get description
-            let description = descIndex !== -1 ? cols[descIndex] : 'עסקה מיובאת';
+            // Get description - sanitized before storing/rendering anywhere downstream
+            // (transaction descriptions are later shown via innerHTML in app.js).
+            let description = descIndex !== -1 && cols[descIndex] ? cols[descIndex] : 'עסקה מיובאת';
+            description = escapeHtml(description).slice(0, 200);
             
             // Try to categorize
             let category = categorizeTransaction(description, type);
@@ -496,25 +510,38 @@ async function parseAndImportCsv(content) {
         statusEl.textContent = `שומר ${transactionsToImport.length} עסקאות...`;
         progressBar.style.width = '60%';
         
-        // Import in batches
-        for (let i = 0; i < transactionsToImport.length; i++) {
-            await fetch('tables/transactions', {
+        // Import in small concurrent batches instead of one sequential await per row
+        // (previous implementation awaited every POST one at a time, which is slow
+        // for large files).
+        const BATCH_SIZE = 10;
+        for (let i = 0; i < transactionsToImport.length; i += BATCH_SIZE) {
+            const batch = transactionsToImport.slice(i, i + BATCH_SIZE);
+            const results = await Promise.allSettled(batch.map(tx => apiFetch('tables/transactions', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(transactionsToImport[i])
+                body: JSON.stringify(tx)
+            })));
+
+            results.forEach(r => {
+                if (r.status === 'fulfilled') {
+                    imported++;
+                } else {
+                    skipped++;
+                    console.error('Failed to import row:', r.reason);
+                }
             });
-            
-            imported++;
-            const progress = 60 + (40 * imported / transactionsToImport.length);
+
+            const progress = 60 + (40 * Math.min(i + BATCH_SIZE, transactionsToImport.length) / transactionsToImport.length);
             progressBar.style.width = progress + '%';
         }
         
-        statusEl.textContent = `✅ יובאו בהצלחה ${imported} עסקאות!`;
+        const skippedNote = skipped > 0 ? ` (${skipped} שורות דולגו עקב נתונים לא תקינים)` : '';
+        statusEl.textContent = `✅ יובאו בהצלחה ${imported} עסקאות!${skippedNote}`;
         progressBar.style.width = '100%';
         
         setTimeout(() => {
             progressEl.style.display = 'none';
-            alert(`יובאו בהצלחה ${imported} עסקאות! מעבר לדשבורד...`);
+            alert(`יובאו בהצלחה ${imported} עסקאות!${skippedNote} מעבר לדשבורד...`);
             window.location.href = 'index.html';
         }, 2000);
         

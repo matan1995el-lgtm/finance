@@ -28,18 +28,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadData() {
     try {
-        const [transactionsRes, categoriesRes] = await Promise.all([
-            fetch('tables/transactions?limit=1000'),
-            fetch('tables/categories?limit=100')
+        const [transactionsData, categoriesData] = await Promise.all([
+            apiFetch('tables/transactions?limit=1000'),
+            apiFetch('tables/categories?limit=100')
         ]);
-        
-        const transactionsData = await transactionsRes.json();
-        const categoriesData = await categoriesRes.json();
-        
+
         transactions = transactionsData.data || [];
         categories = categoriesData.data || [];
     } catch (error) {
         console.error('Error loading data:', error);
+        showErrorBanner('שגיאה בטעינת הנתונים. בדוק את החיבור ונסה לרענן את הדף.');
     }
 }
 
@@ -529,9 +527,4 @@ function getExpensesByCategory(transactionList) {
     return expenses;
 }
 
-function formatCurrency(amount) {
-    return '₪' + parseFloat(amount).toLocaleString('he-IL', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-    });
-}
+// formatCurrency, getExpensesByCategory, toNumber now live in js/shared.js

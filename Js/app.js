@@ -28,63 +28,46 @@ async function initializeApp() {
 // API Functions
 async function loadCategories() {
     try {
-        const response = await fetch('tables/categories?limit=100');
-        const data = await response.json();
+        const data = await apiFetch('tables/categories?limit=100');
         categories = data.data || [];
         populateCategorySelects();
     } catch (error) {
         console.error('Error loading categories:', error);
+        showErrorBanner('שגיאה בטעינת הקטגוריות. בדוק את החיבור ונסה לרענן את הדף.');
     }
 }
 
 async function loadTransactions() {
     try {
-        const response = await fetch('tables/transactions?limit=1000&sort=-date');
-        const data = await response.json();
+        const data = await apiFetch('tables/transactions?limit=1000&sort=-date');
         transactions = data.data || [];
         filteredTransactions = [...transactions];
     } catch (error) {
         console.error('Error loading transactions:', error);
+        showErrorBanner('שגיאה בטעינת העסקאות. בדוק את החיבור ונסה לרענן את הדף.');
     }
 }
 
 async function createTransaction(transactionData) {
-    try {
-        const response = await fetch('tables/transactions', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(transactionData)
-        });
-        return await response.json();
-    } catch (error) {
-        console.error('Error creating transaction:', error);
-        throw error;
-    }
+    return apiFetch('tables/transactions', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(transactionData)
+    });
 }
 
 async function updateTransaction(id, transactionData) {
-    try {
-        const response = await fetch(`tables/transactions/${id}`, {
-            method: 'PUT',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(transactionData)
-        });
-        return await response.json();
-    } catch (error) {
-        console.error('Error updating transaction:', error);
-        throw error;
-    }
+    return apiFetch(`tables/transactions/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(transactionData)
+    });
 }
 
 async function deleteTransaction(id) {
-    try {
-        await fetch(`tables/transactions/${id}`, {
-            method: 'DELETE'
-        });
-    } catch (error) {
-        console.error('Error deleting transaction:', error);
-        throw error;
-    }
+    return apiFetch(`tables/transactions/${id}`, {
+        method: 'DELETE'
+    });
 }
 
 // UI Functions
@@ -146,6 +129,9 @@ function renderTransactionsList() {
         const color = category?.color || '#6366f1';
         const date = new Date(transaction.date);
         const formattedDate = date.toLocaleDateString('he-IL');
+        const safeDescription = escapeHtml(transaction.description || transaction.category);
+        const safeCategory = escapeHtml(transaction.category);
+        const safeId = escapeHtml(transaction.id);
         
         return `
             <div class="transaction-item">
@@ -154,9 +140,9 @@ function renderTransactionsList() {
                         ${icon}
                     </div>
                     <div class="transaction-details">
-                        <h3>${transaction.description || transaction.category}</h3>
+                        <h3>${safeDescription}</h3>
                         <div class="transaction-meta">
-                            <span><i class="fas fa-tag"></i> ${transaction.category}</span>
+                            <span><i class="fas fa-tag"></i> ${safeCategory}</span>
                             <span><i class="fas fa-calendar"></i> ${formattedDate}</span>
                         </div>
                     </div>
@@ -165,10 +151,10 @@ function renderTransactionsList() {
                     ${transaction.type === 'income' ? '+' : '-'}${formatCurrency(transaction.amount)}
                 </div>
                 <div class="transaction-actions">
-                    <button class="edit-btn" onclick="editTransaction('${transaction.id}')">
+                    <button class="edit-btn" onclick="editTransaction('${safeId}')">
                         <i class="fas fa-edit"></i>
                     </button>
-                    <button class="delete-btn" onclick="confirmDeleteTransaction('${transaction.id}')">
+                    <button class="delete-btn" onclick="confirmDeleteTransaction('${safeId}')">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
@@ -507,15 +493,30 @@ function setupEventListeners() {
     // Form Submit
     document.getElementById('transactionForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
+        const amountValue = document.getElementById('amount').value;
+        if (!isValidPositiveAmount(amountValue)) {
+            alert('אנא הזן סכום תקין (מספר חיובי גדול מאפס).');
+            return;
+        }
+
+        const dateValue = document.getElementById('date').value;
+        if (!dateValue) {
+            alert('אנא בחר תאריך.');
+            return;
+        }
+
         const formData = {
             type: document.getElementById('transactionType').value,
-            amount: parseFloat(document.getElementById('amount').value),
+            amount: toNumber(amountValue),
             category: document.getElementById('category').value,
             description: document.getElementById('description').value,
-            date: new Date(document.getElementById('date').value).toISOString()
+            date: new Date(dateValue).toISOString()
         };
-        
+
+        const submitBtn = document.querySelector('#transactionForm button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+
         try {
             if (currentEditId) {
                 await updateTransaction(currentEditId, formData);
@@ -527,7 +528,10 @@ function setupEventListeners() {
             applyFilters();
             closeTransactionModal();
         } catch (error) {
+            console.error('Error saving transaction:', error);
             alert('שגיאה בשמירת העסקה. נסה שוב.');
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
         }
     });
     
@@ -631,9 +635,4 @@ window.editTransaction = openTransactionModal;
 window.confirmDeleteTransaction = confirmDeleteTransaction;
 
 // Utility Functions
-function formatCurrency(amount) {
-    return '₪' + parseFloat(amount).toLocaleString('he-IL', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-    });
-}
+// formatCurrency, toNumber, escapeHtml, apiFetch, showErrorBanner now live in js/shared.js
